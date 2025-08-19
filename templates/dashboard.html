@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Employee Analytics Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; margin: 20px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; }
+    .card { padding: 16px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+    h1 { margin-bottom: 8px; }
+    .muted { color: #666; margin-bottom: 20px; }
+  </style>
+</head>
+<body>
+  <h1>Employee Analytics Dashboard</h1>
+  <p class="muted">This simple dashboard fetches <code>/api/summary/</code> and visualizes key metrics.</p>
+  <div class="grid">
+    <div class="card">
+      <h3>Employees by Department</h3>
+      <canvas id="deptChart"></canvas>
+    </div>
+    <div class="card">
+      <h3>Average Salary by Department</h3>
+      <canvas id="salaryChart"></canvas>
+    </div>
+    <div class="card">
+      <h3>Attendance (Last 30 Days)</h3>
+      <canvas id="attendanceChart"></canvas>
+    </div>
+  </div>
+
+  <script>
+    async function load() {
+      const token = localStorage.getItem('apiToken') || prompt('Enter API Token (create via /admin or /api-auth):');
+      if (token) localStorage.setItem('apiToken', token);
+      const resp = await fetch('/api/summary/', { headers: { 'Authorization': 'Token ' + token } });
+      if (!resp.ok) { alert('Failed to load summary: ' + resp.status); return; }
+      const data = await resp.json();
+
+      const deptLabels = data.employees_by_department.map(d => d.name);
+      const deptCounts = data.employees_by_department.map(d => d.count);
+      new Chart(document.getElementById('deptChart'), {
+        type: 'bar',
+        data: { labels: deptLabels, datasets: [{ label: 'Employees', data: deptCounts }] },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+
+      const salLabels = data.avg_salary_by_department.map(d => d.name);
+      const salVals = data.avg_salary_by_department.map(d => d.avg_salary);
+      new Chart(document.getElementById('salaryChart'), {
+        type: 'bar',
+        data: { labels: salLabels, datasets: [{ label: 'Avg Salary', data: salVals }] },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+
+      const attLabels = data.attendance_last_30_days.map(d => d.status);
+      const attCounts = data.attendance_last_30_days.map(d => d.count);
+      new Chart(document.getElementById('attendanceChart'), {
+        type: 'pie',
+        data: { labels: attLabels, datasets: [{ label: 'Count', data: attCounts }] },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+    }
+    load();
+  </script>
+</body>
+</html>

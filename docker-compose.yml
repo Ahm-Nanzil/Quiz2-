@@ -1,0 +1,26 @@
+version: "3.9"
+services:
+  db:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: empdb
+      POSTGRES_USER: empuser
+      POSTGRES_PASSWORD: emppass
+    ports: ["5432:5432"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+  web:
+    build: .
+    command: bash -c "python manage.py migrate && python manage.py collectstatic --noinput && gunicorn emp_analytics.wsgi:application --bind 0.0.0.0:8000"
+    environment:
+      SECRET_KEY: dev-secret
+      DEBUG: "True"
+      DB_NAME: empdb
+      DB_USER: empuser
+      DB_PASSWORD: emppass
+      DB_HOST: db
+      DB_PORT: "5432"
+    ports: ["8000:8000"]
+    depends_on: [db]
+volumes:
+  pgdata:
